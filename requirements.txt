@@ -5,4 +5,4 @@ uvicorn>=0.29
 qrcode[pil]>=7.4
 pillow>=13.0  # 13.0 fixes 70 CVEs present in 10.x-12.x
 python-multipart>=0.0.33
-pydantic[email]>=2.6
+pydantic[email]>=2.14.4
