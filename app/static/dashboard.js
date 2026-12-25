@@ -8,7 +8,7 @@
  *
  * v1.1.0 SECURITY (refs: v1.0.0):
  *   - /api/admin/* now requires the admin token: the dashboard asks for
- *     it once (window.prompt), keeps it in localStorage, and sends it as
+ *     it once (window.prompt), keeps it in memory only, and sends it as
  *     the X-Admin-Token header on every analytics/CSV request.
  *   - All dynamic values are HTML-escaped via esc() before innerHTML.
  */
@@ -21,21 +21,20 @@ const charts = {};   // keep Chart.js instances so we can destroy on reload
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/** Admin token: ask once, remember in localStorage. */
+/** Admin token: ask once per page load and keep it in memory only. */
+let memoryAdminToken = "";
 function adminToken() {
-  let t = localStorage.getItem("bft_admin_token");
-  if (!t) {
-    t = prompt("Enter the agency admin token (BFT_ADMIN_TOKEN / data/.admin_token):") || "";
-    localStorage.setItem("bft_admin_token", t);
+  if (!memoryAdminToken) {
+    memoryAdminToken = (prompt("Enter the agency admin token (BFT_ADMIN_TOKEN / data/.admin_token):") || "").trim();
   }
-  return t;
+  return memoryAdminToken;
 }
 
 /** Hedged fetch for admin endpoints: re-prompts once on 401/403. */
 async function adminApi(path) {
   let res = await fetch(path, { headers: { "X-Admin-Token": adminToken() } });
   if (res.status === 401 || res.status === 403) {
-    localStorage.removeItem("bft_admin_token");
+    memoryAdminToken = "";
     res = await fetch(path, { headers: { "X-Admin-Token": adminToken() } });
   }
   return res;
@@ -153,14 +152,19 @@ async function load() {
 
 $("#range").addEventListener("change", load);
 
-// Export CSV link must carry the admin token (v1.1.0 admin gate).
+// Export CSV with the admin token in a request header (never in the URL).
 const exportLink = document.querySelector('a[href*="/api/admin/export.csv"]');
 if (exportLink) {
-  exportLink.addEventListener("click", (ev) => {
+  exportLink.addEventListener("click", async (ev) => {
     ev.preventDefault();
-    window.location.href =
-      "/api/admin/export.csv?days=" + encodeURIComponent($("#range").value) +
-      "&admin_token=" + encodeURIComponent(adminToken());
+    const res = await adminApi("/api/admin/export.csv?days=" + encodeURIComponent($("#range").value));
+    if (!res.ok) { alert("Export failed (" + res.status + ")"); return; }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bft-transactions.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   });
 }
 

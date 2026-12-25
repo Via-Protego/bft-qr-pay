@@ -93,12 +93,12 @@ DEMO_AUTH_ENABLED = os.environ.get("BFT_DEMO_AUTH") == "1"
 # Security headers (every response)
 # ---------------------------------------------------------------------------
 # CSP allows: our own static assets, jsDelivr CDN (Chart.js + html5-qrcode),
-# inline styles/scripts used by the pages, and data: images (QR code PNGs
+# inline styles (no inline scripts), and data: images (QR code PNGs
 # are embedded as data-URIs, never fetched from third parties).
 CSP = (
     "default-src 'self'; "
     "img-src 'self' data:; "
-    "script-src 'self' cdn.jsdelivr.net 'unsafe-inline'; "
+    "script-src 'self' cdn.jsdelivr.net; "
     "style-src 'self' cdn.jsdelivr.net 'unsafe-inline'; "
     "connect-src 'self' cdn.jsdelivr.net; "
     "font-src 'self' cdn.jsdelivr.net; "
@@ -235,9 +235,8 @@ def require_account(bft_session: Optional[str] = Cookie(None)):
 # /api/admin/* used to be wide open. It now requires a shared staff token:
 #   * set BFT_ADMIN_TOKEN in the environment, OR
 #   * if unset, a token is generated once and stored at data/.admin_token
-#     (created 0600) and echoed to the server log at first startup.
-# Send it as the X-Admin-Token header (dashboard UI does this) or append
-# ?admin_token=... for the CSV download link.
+#     (created 0600). The token itself is never written to the log.
+# Send it as the X-Admin-Token header only (the dashboard UI does this).
 _ADMIN_TOKEN: Optional[str] = os.environ.get("BFT_ADMIN_TOKEN")
 if _ADMIN_TOKEN is None:
     _admin_path = os.path.join(os.getcwd(), "data", ".admin_token")
@@ -250,13 +249,12 @@ if _ADMIN_TOKEN is None:
         fd = os.open(_admin_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(_ADMIN_TOKEN)
-        print("[bft] generated admin token (data/.admin_token):", _ADMIN_TOKEN)
+        print("[bft] generated an admin token and saved it to data/.admin_token")
 
 
 def require_admin(request: Request) -> None:
     """Verify the admin token (constant-time compare) or raise 401/403."""
-    supplied = (request.headers.get("X-Admin-Token")
-                or request.query_params.get("admin_token"))
+    supplied = request.headers.get("X-Admin-Token")
     if not supplied:
         raise HTTPException(401, "Admin token required")
     if not hmac.compare_digest(supplied, _ADMIN_TOKEN):

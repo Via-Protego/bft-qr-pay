@@ -177,10 +177,15 @@ check(14, "analytics with CORRECT token -> 200 + KPIs",
       r.status == 200 and k.get("revenue_cents", 0) > 0
       and k.get("boardings", 0) > 0)
 
-# CSV with token appended as query param (how the dashboard links it).
-s, csv_bytes = call("GET", f"/api/admin/export.csv?days=90&admin_token={ADMIN}",
-                    raw=True)
-check(15, "CSV export with token works", s == 200 and b"receipt_id" in csv_bytes)
+# CSV with the token in the header (how the dashboard downloads it).
+req = urllib.request.Request(BASE + "/api/admin/export.csv?days=90",
+                             headers={"X-Admin-Token": ADMIN})
+with OPENER.open(req) as r:
+    csv_status, csv_bytes = r.status, r.read()
+# A token in the query string is no longer accepted.
+s_q, _ = call("GET", f"/api/admin/export.csv?days=90&admin_token={ADMIN}", raw=True)
+check(15, "CSV export with header token works; query token refused",
+      csv_status == 200 and b"receipt_id" in csv_bytes and s_q == 401)
 
 # 16. Path traversal: encoded ../ and dotfile access must 404.
 #     urllib normalizes literal ../, so use percent-encoded segments.

@@ -31,9 +31,10 @@ not the source of truth. Signature comparison uses constant-time
 ## Security controls (v1.1.0)
 
 - **Admin token gate** — `/api/admin/analytics` and `/api/admin/export.csv`
-  require `BFT_ADMIN_TOKEN` (sent as `X-Admin-Token` header or
-  `?admin_token=`). If the env var is unset, a token is generated once and
-  written to `data/.admin_token` (mode `0600`).
+  require `BFT_ADMIN_TOKEN`, sent only as the `X-Admin-Token` header. If
+  the env var is unset, a token is generated once and written to
+  `data/.admin_token` (mode `0600`); the token is never printed to the log.
+  The dashboard keeps it in memory only.
 - **Rate limiting** — per-IP fixed-window limits on sign-in (10/min),
   top-up (10/min), purchase (20/min), and validate (120/min).
 - **Security headers** — `Content-Security-P`, `X-Content-Type-Options:
@@ -64,8 +65,8 @@ that **must** be addressed before real deployment:
    server-side amount calculation and webhook-based settlement.
 3. **Shared admin token** — the admin gate uses a single static token.
    In production, replace it with staff SSO + role-based authorization.
-   The token is echoed to the server log on first start — retrieve it
-   then, and never commit `data/.admin_token`.
+   Read it from `data/.admin_token` on the server, and never commit
+   that file.
 4. **Signing secret handling** — `data/.secret` lives on disk next to the
    DB. In production, move it to a secrets manager (e.g. AWS Secrets
    Manager, Vault) and plan a rotation strategy (rotation invalidates all

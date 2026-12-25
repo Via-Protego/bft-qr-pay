@@ -78,8 +78,9 @@ python tests/e2e_test.py
 
 - **Admin token** — the analytics dashboard and CSV export require an admin
   token. Set `BFT_ADMIN_TOKEN` or read the auto-generated
-  `data/.admin_token` (each server start without a token prints it to the
-  log once). The dashboard prompts for it and stores it locally.
+  `data/.admin_token` on the server (it is never printed to the log). The
+  dashboard prompts for it, keeps it in memory only, and sends it as a
+  header.
 - **Cookie flags** — session cookies are `httponly` + `samesite=lax`; set
   `BFT_COOKIE_SECURE=1` behind TLS to add `Secure`.
 - **Rate limiting** — per-IP fixed-window limits on sign-in, top-up,
