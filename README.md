@@ -53,8 +53,12 @@ step) with three surfaces:
 
 ```bash
 pip install -r requirements.txt
-python run.py            # http://127.0.0.1:8000
+BFT_DEMO_AUTH=1 python run.py   # http://127.0.0.1:8000
 ```
+
+Demo sign-in (email only, no password) is **off by default**. Set
+`BFT_DEMO_AUTH=1` to turn it on for local demos and evaluation. Leave it
+unset on any public deployment until real sign-in is in place.
 
 First run creates `data/bft.db` and seeds ~90 days of deterministic demo
 data (seed 42) so the dashboard is populated immediately. Delete `data/`
@@ -68,6 +72,9 @@ python tests/e2e_test.py
 ```
 
 ## Security posture
+
+- **Demo sign-in switch** — email-only sign-in only works when
+  `BFT_DEMO_AUTH=1`; otherwise `POST /api/session` is refused.
 
 - **Admin token** — the analytics dashboard and CSV export require an admin
   token. Set `BFT_ADMIN_TOKEN` or read the auto-generated

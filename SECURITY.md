@@ -56,7 +56,8 @@ This is an evaluation build. The following are intentional simplifications
 that **must** be addressed before real deployment:
 
 1. **Demo authentication** — sign-in is email-only with auto-account
-   creation and no password. Production needs real identity (passwords or
+   creation and no password. It is **off by default** and only works when
+   `BFT_DEMO_AUTH=1` is set. Production needs real identity (passwords or
    SSO), email verification, and session rotation.
 2. **Simulated payments** — wallet top-ups are not real charges. Wire
    `POST /api/topup` to a payment service provider (Stripe/Adyen) with

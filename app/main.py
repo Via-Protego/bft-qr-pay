@@ -85,6 +85,10 @@ STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 # local http://127.0.0.1 demo still works; enable behind TLS in production).
 COOKIE_SECURE = os.environ.get("BFT_COOKIE_SECURE") == "1"
 
+# Email-only demo sign-in is off unless BFT_DEMO_AUTH=1. It has no password
+# or email check, so only turn it on for local demos and evaluation.
+DEMO_AUTH_ENABLED = os.environ.get("BFT_DEMO_AUTH") == "1"
+
 # ---------------------------------------------------------------------------
 # Security headers (every response)
 # ---------------------------------------------------------------------------
@@ -378,7 +382,10 @@ def api_docs():
 def sign_in(body: SignIn, response: Response):
     """Email-only demo sign-in: auto-creates the account, sets a
     30-day session cookie (httponly, samesite=lax, Secure when
-    BFT_COOKIE_SECURE=1). Expired sessions are pruned on sign-in."""
+    BFT_COOKIE_SECURE=1). Expired sessions are pruned on sign-in.
+    Disabled unless BFT_DEMO_AUTH=1."""
+    if not DEMO_AUTH_ENABLED:
+        raise HTTPException(403, "Demo sign-in is turned off on this server.")
     conn = connect()
     now = _now_iso()
     # Housekeeping: drop expired sessions so the table cannot grow forever.

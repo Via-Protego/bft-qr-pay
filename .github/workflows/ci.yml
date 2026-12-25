@@ -27,6 +27,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Boot server and run e2e tests
+        env:
+          BFT_DEMO_AUTH: "1"
         run: |
           python3 run.py &
           for i in $(seq 1 30); do
